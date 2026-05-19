@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI for SDGs Indonesia</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #030d08; }
+    ::-webkit-scrollbar { width: 4px; background: #030d08; }
+    ::-webkit-scrollbar-thumb { background: #0f3d20; border-radius: 4px; }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes scanline { 0% { top: -2px; } 100% { top: 100%; } }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    button { outline: none; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const COLORS = {
+      bg: "#030d08",
+      surface: "#071a0f",
+      card: "#0a2416",
+      border: "#0f3d20",
+      glow: "#00ff88",
+      accent: "#00e5aa",
+      warm: "#f5a623",
+      red: "#ff4d6a",
+      blue: "#00cfff",
+      text: "#c8f0dd",
+      muted: "#4a7a5e",
+    };
+
+    const SDG_PILLARS = [
+      {
+        id: "social",
+        icon: "🤝",
+        title: "AI Bantuan Sosial",
+        subtitle: "SDG 1, 2, 3, 10",
+        color: "#ff4d6a",
+        glow: "rgba(255,77,106,0.3)",
+        desc: "Sistem AI untuk mengidentifikasi populasi rentan, mendistribusikan bantuan sosial, dan memprediksi kebutuhan masyarakat secara real-time.",
+        stats: [
+          { label: "Penerima Manfaat", value: "12.4M", delta: "+18%" },
+          { label: "Akurasi Targeting", value: "94.2%", delta: "+6.1%" },
+          { label: "Waktu Respons", value: "2.3j", delta: "-41%" },
+        ],
+        features: ["Deteksi kemiskinan berbasis satelit", "Chatbot layanan sosial 24/7", "Prediksi kerawanan pangan", "Distribusi bansos otomatis"],
+      },
+      {
+        id: "economy",
+        icon: "💹",
+        title: "Ekonomi Inklusif",
+        subtitle: "SDG 8, 9, 11",
+        color: "#f5a623",
+        glow: "rgba(245,166,35,0.3)",
+        desc: "Platform AI untuk UMKM, microfinance cerdas, dan konektivitas ekonomi digital yang menjangkau daerah 3T di seluruh Nusantara.",
+        stats: [
+          { label: "UMKM Terhubung", value: "3.8M", delta: "+24%" },
+          { label: "Akses Kredit", value: "78.9%", delta: "+31%" },
+          { label: "Pendapatan Rata-rata", value: "+2.1x", delta: "" },
+        ],
+        features: ["Credit scoring alternatif", "Marketplace AI-powered", "Pelatihan skills digital", "Konektivitas daerah 3T"],
+      },
+      {
+        id: "climate",
+        icon: "🌏",
+        title: "Climate Monitoring",
+        subtitle: "SDG 13, 14, 15",
+        color: "#00cfff",
+        glow: "rgba(0,207,255,0.3)",
+        desc: "Jaringan sensor IoT + AI untuk monitoring deforestasi, polusi udara, kenaikan permukaan laut, dan bencana alam di seluruh Indonesia.",
+        stats: [
+          { label: "Sensor Aktif", value: "48.2K", delta: "+12%" },
+          { label: "Akurasi Prediksi", value: "91.7%", delta: "+3.4%" },
+          { label: "Area Terpantau", value: "1.9M km²", delta: "" },
+        ],
+        features: ["Deteksi deforestasi real-time", "Prediksi banjir & longsor", "Kualitas udara & air", "Carbon footprint tracker"],
+      },
+      {
+        id: "education",
+        icon: "📚",
+        title: "AI Education",
+        subtitle: "SDG 4, 5",
+        color: "#00ff88",
+        glow: "rgba(0,255,136,0.3)",
+        desc: "Platform pembelajaran adaptif berbasis AI yang menyesuaikan kurikulum, bahasa daerah, dan gaya belajar setiap siswa di Indonesia.",
+        stats: [
+          { label: "Siswa Aktif", value: "22.1M", delta: "+35%" },
+          { label: "Tingkat Lulus", value: "87.3%", delta: "+11%" },
+          { label: "Bahasa Daerah", value: "712", delta: "+48" },
+        ],
+        features: ["Adaptive learning path", "712 bahasa daerah", "Guru AI 24/7", "Sertifikasi digital"],
+      },
+      {
+        id: "agri",
+        icon: "🌾",
+        title: "Smart Agriculture",
+        subtitle: "SDG 2, 12, 15",
+        color: "#a8e063",
+        glow: "rgba(168,224,99,0.3)",
+        desc: "AI precision farming untuk petani Indonesia: prediksi cuaca mikro, deteksi hama penyakit, optimasi irigasi, dan harga pasar real-time.",
+        stats: [
+          { label: "Petani Terdampak", value: "8.7M", delta: "+22%" },
+          { label: "Hasil Panen", value: "+38%", delta: "" },
+          { label: "Hemat Air", value: "43%", delta: "" },
+        ],
+        features: ["Deteksi hama via kamera", "Prediksi harga komoditas", "Smart irrigation AI", "Rantai pasok transparan"],
+      },
+    ];
+
+    const PROVINCES_DATA = [
+      { name: "DKI Jakarta", sdgScore: 78, pop: "10.6M", icon: "🏙️" },
+      { name: "Jawa Barat", sdgScore: 71, pop: "49.9M", icon: "🏔️" },
+      { name: "Jawa Tengah", sdgScore: 69, pop: "36.7M", icon: "🌾" },
+      { name: "Jawa Timur", sdgScore: 72, pop: "40.7M", icon: "⚓" },
+      { name: "Sumatera Utara", sdgScore: 65, pop: "14.9M", icon: "🌴" },
+      { name: "Sulawesi Selatan", sdgScore: 63, pop: "9.1M", icon: "🐚" },
+      { name: "Kalimantan Timur", sdgScore: 68, pop: "3.8M", icon: "🌳" },
+      { name: "Papua", sdgScore: 48, pop: "1.0M", icon: "🦜" },
+      { name: "Bali", sdgScore: 74, pop: "4.4M", icon: "🏝️" },
+      { name: "Aceh", sdgScore: 61, pop: "5.4M", icon: "🕌" },
+    ];
+
+    const LIVE_FEED = [
+      { time: "12s lalu", event: "Deteksi hotspot kebakaran di Riau", type: "climate", icon: "🔥" },
+      { time: "1m lalu", event: "3.420 petani baru terdaftar platform", type: "agri", icon: "🌾" },
+      { time: "2m lalu", event: "Bantuan tersalurkan ke 847 KK di NTT", type: "social", icon: "🤝" },
+      { time: "3m lalu", event: "Kualitas udara Jakarta: Sedang (AQI 78)", type: "climate", icon: "💨" },
+      { time: "5m lalu", event: "UMKM baru terdaftar: 1.204 hari ini", type: "economy", icon: "💹" },
+      { time: "7m lalu", event: "Siswa aktif belajar saat ini: 4.8 juta", type: "education", icon: "📚" },
+    ];
+
+    function useCountUp(target, duration = 2000) {
+      const [count, setCount] = useState(0);
+      useEffect(() => {
+        let start = 0;
+        const step = target / (duration / 16);
+        const timer = setInterval(() => {
+          start += step;
+          if (start >= target) { setCount(target); clearInterval(timer); }
+          else setCount(Math.floor(start));
+        }, 16);
+        return () => clearInterval(timer);
+      }, [target, duration]);
+      return count;
+    }
+
+    function AnimatedNumber({ value }) {
+      const num = parseFloat(value.replace(/[^0-9.]/g, ""));
+      const suffix = value.replace(/[0-9.]/g, "");
+      const count = useCountUp(num);
+      return <span>{suffix.startsWith("+") ? "+" : ""}{count.toLocaleString("id-ID")}{suffix.replace("+", "")}</span>;
+    }
+
+    function GlowOrb({ color, size = 300, x, y, opacity = 0.15 }) {
+      return (
+        <div style={{
+          position: "absolute", left: x, top: y, width: size, height: size,
+          borderRadius: "50%", background: color, opacity,
+          filter: `blur(${size / 2}px)`, pointerEvents: "none", zIndex: 0,
+        }} />
+      );
+    }
+
+    function PillarCard({ pillar, isActive, onClick }) {
+      return (
+        <button
+          onClick={onClick}
+          style={{
+            background: isActive ? `linear-gradient(135deg, ${pillar.color}22, ${pillar.color}08)` : COLORS.card,
+            border: `1px solid ${isActive ? pillar.color : COLORS.border}`,
+            borderRadius: 20, padding: "20px 18px", cursor: "pointer",
+            textAlign: "left", width: "100%", transition: "all 0.3s ease",
+            boxShadow: isActive ? `0 0 30px ${pillar.glow}, inset 0 0 20px ${pillar.color}08` : "none",
+            transform: isActive ? "translateY(-2px)" : "none",
+          }}
+        >
+          <div style={{ fontSize: 28, marginBottom: 8 }}>{pillar.icon}</div>
+          <div style={{ color: isActive ? pillar.color : COLORS.text, fontWeight: 700, fontSize: 14, fontFamily: "'Sora', sans-serif", lineHeight: 1.3 }}>
+            {pillar.title}
+          </div>
+          <div style={{ color: COLORS.muted, fontSize: 11, marginTop: 4, fontFamily: "monospace" }}>
+            {pillar.subtitle}
+          </div>
+        </button>
+      );
+    }
+
+    function SDGDetail({ pillar }) {
+      return (
+        <div style={{ animation: "fadeIn 0.4s ease" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 24 }}>
+            <div style={{ fontSize: 52, filter: "drop-shadow(0 0 20px currentColor)" }}>{pillar.icon}</div>
+            <div>
+              <h2 style={{ color: pillar.color, fontFamily: "'Sora', sans-serif", fontSize: 26, fontWeight: 800, margin: 0, textShadow: `0 0 20px ${pillar.color}` }}>
+                {pillar.title}
+              </h2>
+              <div style={{ color: COLORS.muted, fontFamily: "monospace", fontSize: 12 }}>{pillar.subtitle}</div>
+            </div>
+          </div>
+          <p style={{ color: COLORS.text, lineHeight: 1.8, marginBottom: 28, fontFamily: "'Crimson Pro', Georgia, serif", fontSize: 15 }}>
+            {pillar.desc}
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 28 }}>
+            {pillar.stats.map((s, i) => (
+              <div key={i} style={{
+                background: `linear-gradient(135deg, ${pillar.color}15, transparent)`,
+                border: `1px solid ${pillar.color}40`, borderRadius: 14, padding: "16px 12px", textAlign: "center",
+              }}>
+                <div style={{ color: pillar.color, fontFamily: "'Sora', sans-serif", fontWeight: 800, fontSize: 22 }}>
+                  <AnimatedNumber value={s.value} />
+                </div>
+                <div style={{ color: COLORS.muted, fontSize: 10, marginTop: 4 }}>{s.label}</div>
+                {s.delta && <div style={{ color: s.delta.startsWith("+") ? "#00ff88" : "#ff4d6a", fontSize: 11, marginTop: 4, fontFamily: "monospace" }}>{s.delta}</div>}
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            {pillar.features.map((f, i) => (
+              <div key={i} style={{
+                display: "flex", alignItems: "center", gap: 10,
+                background: COLORS.surface, borderRadius: 10, padding: "10px 14px",
+                border: `1px solid ${COLORS.border}`,
+              }}>
+                <div style={{ width: 6, height: 6, borderRadius: "50%", background: pillar.color, boxShadow: `0 0 8px ${pillar.color}`, flexShrink: 0 }} />
+                <span style={{ color: COLORS.text, fontSize: 13, fontFamily: "'Sora', sans-serif" }}>{f}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function LiveFeed() {
+      const [items, setItems] = useState(LIVE_FEED);
+      useEffect(() => {
+        const t = setInterval(() => {
+          setItems(prev => {
+            const rotated = [...prev];
+            rotated.unshift(rotated.pop());
+            return rotated;
+          });
+        }, 4000);
+        return () => clearInterval(t);
+      }, []);
+      const typeColors = { climate: COLORS.blue, agri: "#a8e063", social: COLORS.red, economy: COLORS.warm, education: COLORS.glow };
+      return (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {items.slice(0, 5).map((item, i) => (
+            <div key={i} style={{
+              display: "flex", alignItems: "center", gap: 12,
+              background: COLORS.card, border: `1px solid ${COLORS.border}`,
+              borderRadius: 12, padding: "10px 14px",
+              borderLeft: `3px solid ${typeColors[item.type]}`,
+              transition: "all 0.3s", opacity: 1 - i * 0.15,
+            }}>
+              <span style={{ fontSize: 16 }}>{item.icon}</span>
+              <div style={{ flex: 1 }}>
+                <div style={{ color: COLORS.text, fontSize: 12, fontFamily: "'Sora', sans-serif" }}>{item.event}</div>
+                <div style={{ color: COLORS.muted, fontSize: 10, fontFamily: "monospace", marginTop: 2 }}>{item.time}</div>
+              </div>
+              <div style={{ width: 8, height: 8, borderRadius: "50%", background: typeColors[item.type], boxShadow: `0 0 6px ${typeColors[item.type]}`, animation: i === 0 ? "pulse 1s infinite" : "none" }} />
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    function ProvinceBar({ prov, maxScore = 80 }) {
+      const pct = (prov.sdgScore / maxScore) * 100;
+      const color = prov.sdgScore >= 70 ? COLORS.glow : prov.sdgScore >= 60 ? COLORS.warm : COLORS.red;
+      return (
+        <div style={{ marginBottom: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+            <span style={{ color: COLORS.text, fontSize: 12, fontFamily: "'Sora', sans-serif" }}>{prov.icon} {prov.name}</span>
+            <span style={{ color, fontSize: 12, fontFamily: "monospace", fontWeight: 700 }}>{prov.sdgScore}/100</span>
+          </div>
+          <div style={{ background: COLORS.surface, borderRadius: 4, height: 6, overflow: "hidden" }}>
+            <div style={{ width: `${pct}%`, height: "100%", background: `linear-gradient(90deg, ${color}88, ${color})`, borderRadius: 4, boxShadow: `0 0 8px ${color}`, transition: "width 1s ease" }} />
+          </div>
+        </div>
+      );
+    }
+
+    function NationalStats() {
+      const stats = [
+        { label: "Total Pengguna AI", value: "47.1M", color: COLORS.glow, icon: "👥" },
+        { label: "Provinsi Tercakup", value: "38/38", color: COLORS.accent, icon: "🗺️" },
+        { label: "Model AI Aktif", value: "124", color: COLORS.warm, icon: "🤖" },
+        { label: "SDG Score Nasional", value: "67.4", color: COLORS.blue, icon: "📊" },
+      ];
+      return (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
+          {stats.map((s, i) => (
+            <div key={i} style={{
+              background: `linear-gradient(135deg, ${s.color}15, transparent)`,
+              border: `1px solid ${s.color}40`, borderRadius: 16, padding: "18px 16px",
+              position: "relative", overflow: "hidden",
+            }}>
+              <div style={{ fontSize: 24, marginBottom: 8 }}>{s.icon}</div>
+              <div style={{ color: s.color, fontWeight: 800, fontSize: 22, fontFamily: "'Sora', sans-serif", textShadow: `0 0 12px ${s.color}` }}>
+                <AnimatedNumber value={s.value} />
+              </div>
+              <div style={{ color: COLORS.muted, fontSize: 11, marginTop: 4 }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    function NavDot({ active, onClick, label }) {
+      return (
+        <button onClick={onClick} title={label} style={{
+          width: active ? 24 : 8, height: 8, borderRadius: 4, border: "none", cursor: "pointer",
+          background: active ? COLORS.glow : COLORS.border, transition: "all 0.3s", padding: 0,
+        }} />
+      );
+    }
+
+    function App() {
+      const [activeSection, setActiveSection] = useState("dashboard");
+      const [activePillar, setActivePillar] = useState(0);
+
+      const navItems = [
+        { id: "dashboard", label: "Dashboard" },
+        { id: "pillars", label: "AI Pillars" },
+        { id: "provinces", label: "Provinsi" },
+        { id: "about", label: "Tentang" },
+      ];
+
+      return (
+        <div style={{ minHeight: "100vh", background: COLORS.bg, fontFamily: "'Sora', sans-serif", color: COLORS.text, overflowX: "hidden", position: "relative" }}>
+
+          {/* Background Orbs */}
+          <GlowOrb color="#00ff88" size={500} x="-100px" y="-100px" opacity={0.08} />
+          <GlowOrb color="#00cfff" size={400} x="60%" y="200px" opacity={0.06} />
+          <GlowOrb color="#f5a623" size={300} x="30%" y="60%" opacity={0.05} />
+
+          {/* Grid Pattern */}
+          <div style={{
+            position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none",
+            backgroundImage: `linear-gradient(${COLORS.border}18 1px, transparent 1px), linear-gradient(90deg, ${COLORS.border}18 1px, transparent 1px)`,
+            backgroundSize: "40px 40px",
+          }} />
+
+          {/* NAV */}
+          <nav style={{
+            position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
+            background: `${COLORS.bg}cc`, backdropFilter: "blur(20px)",
+            borderBottom: `1px solid ${COLORS.border}`, padding: "0 24px",
+            display: "flex", alignItems: "center", height: 64, gap: 16,
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1 }}>
+              <div style={{
+                width: 36, height: 36, borderRadius: 10,
+                background: `linear-gradient(135deg, ${COLORS.glow}, ${COLORS.blue})`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 18, boxShadow: `0 0 20px ${COLORS.glow}40`,
+              }}>🇮🇩</div>
+              <div>
+                <div style={{ color: COLORS.glow, fontWeight: 800, fontSize: 15, letterSpacing: "0.05em", lineHeight: 1.2 }}>
+                  AI for SDGs
+                </div>
+                <div style={{ color: COLORS.muted, fontSize: 10, letterSpacing: "0.1em" }}>INDONESIA</div>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 4 }}>
+              {navItems.map(item => (
+                <button key={item.id} onClick={() => setActiveSection(item.id)} style={{
+                  background: activeSection === item.id ? `${COLORS.glow}20` : "transparent",
+                  border: `1px solid ${activeSection === item.id ? COLORS.glow : "transparent"}`,
+                  borderRadius: 8, padding: "6px 14px", color: activeSection === item.id ? COLORS.glow : COLORS.muted,
+                  cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "'Sora', sans-serif",
+                  transition: "all 0.2s",
+                }}>{item.label}</button>
+              ))}
+            </div>
+            <div style={{ flex: 1, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8 }}>
+              <div style={{ width: 8, height: 8, borderRadius: "50%", background: COLORS.glow, boxShadow: `0 0 8px ${COLORS.glow}`, animation: "pulse 2s infinite" }} />
+              <span style={{ color: COLORS.muted, fontSize: 11, fontFamily: "monospace" }}>LIVE</span>
+            </div>
+          </nav>
+
+          {/* MAIN */}
+          <main style={{ paddingTop: 64, position: "relative", zIndex: 1 }}>
+
+            {/* DASHBOARD */}
+            {activeSection === "dashboard" && (
+              <div>
+                {/* Hero Banner */}
+                <div style={{
+                  background: `linear-gradient(180deg, ${COLORS.surface} 0%, ${COLORS.bg} 100%)`,
+                  borderBottom: `1px solid ${COLORS.border}`, padding: "60px 32px 48px",
+                  textAlign: "center", position: "relative", overflow: "hidden",
+                }}>
+                  <div style={{
+                    position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)",
+                    width: 300, height: 300, borderRadius: "50%",
+                    background: `radial-gradient(circle, ${COLORS.glow}12 0%, transparent 70%)`,
+                  }} />
+                  <div style={{ position: "relative", zIndex: 1 }}>
+                    <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: `${COLORS.glow}15`, border: `1px solid ${COLORS.glow}40`, borderRadius: 999, padding: "6px 16px", marginBottom: 24 }}>
+                      <div style={{ width: 6, height: 6, borderRadius: "50%", background: COLORS.glow, animation: "pulse 1.5s infinite" }} />
+                      <span style={{ color: COLORS.glow, fontSize: 12, fontFamily: "monospace", letterSpacing: "0.1em" }}>SISTEM AKTIF • 47.1M PENGGUNA</span>
+                    </div>
+                    <h1 style={{
+                      fontSize: "clamp(32px, 5vw, 64px)", fontWeight: 800, lineHeight: 1.15,
+                      margin: "0 0 16px", letterSpacing: "-0.02em",
+                      background: `linear-gradient(135deg, #fff 0%, ${COLORS.glow} 50%, ${COLORS.blue} 100%)`,
+                      WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+                    }}>
+                      Artificial Intelligence<br />untuk Indonesia Maju
+                    </h1>
+                    <p style={{ color: COLORS.muted, fontSize: 16, maxWidth: 560, margin: "0 auto 32px", lineHeight: 1.8, fontFamily: "'Crimson Pro', Georgia, serif" }}>
+                      Lima pilar teknologi AI yang mendorong pencapaian Sustainable Development Goals di seluruh kepulauan Nusantara.
+                    </p>
+                    <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+                      <button onClick={() => setActiveSection("pillars")} style={{
+                        background: `linear-gradient(135deg, ${COLORS.glow}, ${COLORS.accent})`,
+                        border: "none", borderRadius: 12, padding: "12px 28px", color: COLORS.bg,
+                        fontWeight: 700, fontSize: 14, cursor: "pointer", fontFamily: "'Sora', sans-serif",
+                        boxShadow: `0 0 24px ${COLORS.glow}50`,
+                      }}>Jelajahi AI Pillars →</button>
+                      <button onClick={() => setActiveSection("provinces")} style={{
+                        background: "transparent", border: `1px solid ${COLORS.border}`,
+                        borderRadius: 12, padding: "12px 28px", color: COLORS.text,
+                        fontWeight: 600, fontSize: 14, cursor: "pointer", fontFamily: "'Sora', sans-serif",
+                      }}>Lihat Peta Provinsi</button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dashboard Grid */}
+                <div style={{ padding: "32px 24px", maxWidth: 1200, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 20 }}>
+                  {/* National Stats */}
+                  <div style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 20, padding: 24 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+                      <h3 style={{ margin: 0, fontWeight: 700, fontSize: 14, color: COLORS.text }}>📊 Statistik Nasional</h3>
+                      <span style={{ color: COLORS.muted, fontSize: 11, fontFamily: "monospace" }}>REALTIME</span>
+                    </div>
+                    <NationalStats />
+                  </div>
+
+                  {/* Live Feed */}
+                  <div style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 20, padding: 24 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+                      <h3 style={{ margin: 0, fontWeight: 700, fontSize: 14, color: COLORS.text }}>⚡ Live Feed</h3>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <div style={{ width: 6, height: 6, borderRadius: "50%", background: COLORS.glow, animation: "pulse 1s infinite" }} />
+                        <span style={{ color: COLORS.glow, fontSize: 11, fontFamily: "monospace" }}>AUTO-REFRESH</span>
+                      </div>
+                    </div>
+                    <LiveFeed />
+                  </div>
+
+                  {/* SDG Pillars Quick View */}
+                  <div style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 20, padding: 24, gridColumn: "1 / -1" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+                      <h3 style={{ margin: 0, fontWeight: 700, fontSize: 14, color: COLORS.text }}>🎯 5 Pilar AI Indonesia</h3>
+                      <button onClick={() => setActiveSection("pillars")} style={{ background: "transparent", border: "none", color: COLORS.glow, cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
+                        Lihat Detail →
+                      </button>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 12 }}>
+                      {SDG_PILLARS.map((p, i) => (
+                        <button key={i} onClick={() => { setActivePillar(i); setActiveSection("pillars"); }} style={{
+                          background: `linear-gradient(135deg, ${p.color}15, transparent)`,
+                          border: `1px solid ${p.color}40`, borderRadius: 16, padding: "18px 12px",
+                          textAlign: "center", cursor: "pointer", transition: "all 0.2s",
+                        }}>
+                          <div style={{ fontSize: 28, marginBottom: 8 }}>{p.icon}</div>
+                          <div style={{ color: p.color, fontWeight: 700, fontSize: 12 }}>{p.title.split(" ").slice(-1)[0]}</div>
+                          <div style={{ color: COLORS.muted, fontSize: 10, marginTop: 4, fontFamily: "monospace" }}>{p.subtitle}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* PILLARS */}
+            {activeSection === "pillars" && (
+              <div style={{ maxWidth: 1100, margin: "0 auto", padding: "40px 24px" }}>
+                <div style={{ marginBottom: 32 }}>
+                  <h2 style={{ fontWeight: 800, fontSize: 28, margin: "0 0 8px", background: `linear-gradient(135deg, #fff, ${COLORS.glow})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+                    5 Pilar AI untuk SDGs
+                  </h2>
+                  <p style={{ color: COLORS.muted, fontSize: 14, fontFamily: "'Crimson Pro', Georgia, serif", margin: 0 }}>
+                    Teknologi AI yang dirancang untuk kebutuhan spesifik Indonesia
+                  </p>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: 24 }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {SDG_PILLARS.map((p, i) => (
+                      <PillarCard key={i} pillar={p} isActive={activePillar === i} onClick={() => setActivePillar(i)} />
+                    ))}
+                  </div>
+                  <div style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 24, padding: 32, position: "relative", overflow: "hidden" }}>
+                    <div style={{
+                      position: "absolute", top: -60, right: -60, width: 200, height: 200, borderRadius: "50%",
+                      background: SDG_PILLARS[activePillar].glow, filter: "blur(60px)", pointerEvents: "none",
+                    }} />
+                    <SDGDetail pillar={SDG_PILLARS[activePillar]} />
+                  </div>
+                </div>
+                <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 28 }}>
+                  {SDG_PILLARS.map((_, i) => (
+                    <NavDot key={i} active={activePillar === i} onClick={() => setActivePillar(i)} label={SDG_PILLARS[i].title} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* PROVINCES */}
+            {activeSection === "provinces" && (
+              <div style={{ maxWidth: 900, margin: "0 auto", padding: "40px 24px" }}>
+                <div style={{ marginBottom: 32 }}>
+                  <h2 style={{ fontWeight: 800, fontSize: 28, margin: "0 0 8px", background: `linear-gradient(135deg, #fff, ${COLORS.blue})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+                    SDG Score per Provinsi
+                  </h2>
+                  <p style={{ color: COLORS.muted, fontSize: 14, fontFamily: "'Crimson Pro', Georgia, serif", margin: "0 0 24px" }}>
+                    Indeks pencapaian SDGs berbasis data AI dari 38 provinsi Indonesia
+                  </p>
+                  <div style={{ display: "flex", gap: 16, marginBottom: 24, flexWrap: "wrap" }}>
+                    {[{ label: "≥70: Baik", color: COLORS.glow }, { label: "60–69: Berkembang", color: COLORS.warm }, { label: "<60: Perlu Perhatian", color: COLORS.red }].map((leg, i) => (
+                      <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <div style={{ width: 10, height: 10, borderRadius: "50%", background: leg.color }} />
+                        <span style={{ color: COLORS.muted, fontSize: 12 }}>{leg.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 24, padding: 28 }}>
+                  {PROVINCES_DATA.map((prov, i) => <ProvinceBar key={i} prov={prov} />)}
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, marginTop: 20 }}>
+                  {[
+                    { label: "Rata-rata SDG Score", value: "65.3", color: COLORS.glow, icon: "📈" },
+                    { label: "Provinsi Terbaik", value: "DKI Jakarta", color: COLORS.blue, icon: "🏆" },
+                    { label: "Kebutuhan Intervensi", value: "12 Provinsi", color: COLORS.warm, icon: "⚠️" },
+                  ].map((c, i) => (
+                    <div key={i} style={{
+                      background: `${c.color}12`, border: `1px solid ${c.color}40`,
+                      borderRadius: 16, padding: "20px 18px", textAlign: "center",
+                    }}>
+                      <div style={{ fontSize: 28, marginBottom: 8 }}>{c.icon}</div>
+                      <div style={{ color: c.color, fontWeight: 800, fontSize: 20, fontFamily: "'Sora', sans-serif" }}>{c.value}</div>
+                      <div style={{ color: COLORS.muted, fontSize: 12, marginTop: 6 }}>{c.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ABOUT */}
+            {activeSection === "about" && (
+              <div style={{ maxWidth: 760, margin: "0 auto", padding: "60px 24px" }}>
+                <div style={{
+                  background: `linear-gradient(135deg, ${COLORS.glow}12, ${COLORS.blue}08)`,
+                  border: `1px solid ${COLORS.glow}40`, borderRadius: 28, padding: "48px 40px",
+                  textAlign: "center", position: "relative", overflow: "hidden",
+                }}>
+                  <div style={{
+                    position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)",
+                    width: 400, height: 400, borderRadius: "50%",
+                    background: `radial-gradient(circle, ${COLORS.glow}08 0%, transparent 70%)`,
+                    pointerEvents: "none",
+                  }} />
+                  <div style={{ fontSize: 64, marginBottom: 20, animation: "float 3s ease-in-out infinite" }}>🇮🇩</div>
+                  <h1 style={{
+                    fontSize: 40, fontWeight: 800, margin: "0 0 8px",
+                    background: `linear-gradient(135deg, #fff, ${COLORS.glow})`,
+                    WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+                  }}>Keanu S.W.</h1>
+                  <div style={{ color: COLORS.glow, fontFamily: "monospace", fontSize: 13, letterSpacing: "0.15em", marginBottom: 28 }}>
+                    AI FOR SDGS INDONESIA
+                  </div>
+                  <p style={{ color: COLORS.text, lineHeight: 1.9, fontSize: 15, fontFamily: "'Crimson Pro', Georgia, serif", maxWidth: 560, margin: "0 auto 36px" }}>
+                    Platform ini lahir dari keyakinan bahwa teknologi kecerdasan buatan bukan hanya milik negara maju — Indonesia, dengan keberagaman dan kekayaan datanya, adalah ladang subur untuk AI yang memberdayakan manusia, bukan menggantikannya.
+                  </p>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, marginBottom: 36 }}>
+                    {[
+                      { icon: "🎯", label: "Misi", desc: "AI yang inklusif dan merata untuk 277 juta warga Indonesia" },
+                      { icon: "🌱", label: "Visi", desc: "Indonesia Emas 2045 didukung teknologi AI berkelanjutan" },
+                      { icon: "💡", label: "Nilai", desc: "Transparan, bertanggung jawab, dan berpihak pada rakyat" },
+                    ].map((v, i) => (
+                      <div key={i} style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16, padding: "20px 16px" }}>
+                        <div style={{ fontSize: 28, marginBottom: 8 }}>{v.icon}</div>
+                        <div style={{ color: COLORS.glow, fontWeight: 700, fontSize: 14, marginBottom: 8 }}>{v.label}</div>
+                        <div style={{ color: COLORS.muted, fontSize: 12, lineHeight: 1.6 }}>{v.desc}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16, padding: "20px 24px", display: "inline-flex", gap: 32, flexWrap: "wrap", justifyContent: "center" }}>
+                    {[
+                      { label: "Pilar AI", value: "5" },
+                      { label: "SDG Goals", value: "17" },
+                      { label: "Provinsi", value: "38" },
+                      { label: "Pengguna", value: "47M+" },
+                    ].map((s, i) => (
+                      <div key={i} style={{ textAlign: "center" }}>
+                        <div style={{ color: COLORS.glow, fontWeight: 800, fontSize: 22, fontFamily: "'Sora', sans-serif" }}>{s.value}</div>
+                        <div style={{ color: COLORS.muted, fontSize: 11 }}>{s.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ textAlign: "center", marginTop: 28, color: COLORS.muted, fontSize: 12, fontFamily: "monospace", letterSpacing: "0.05em" }}>
+                  Built with ❤️ for Indonesia · React + Tailwind CSS · © 2025 Keanu S.W.
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
